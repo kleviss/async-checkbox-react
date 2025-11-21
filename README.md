@@ -1,3 +1,45 @@
+# Project Overview: Async Checkbox Pattern (React 19 + Next.js 15)
+
+## Purpose
+To demonstrate an "Optimistic Loading" UX pattern for boolean states where:
+1. **Immediate Feedback**: Interaction triggers a loading state instantly.
+2. **Visual Stability**: The checkbox remains visible but disabled/dimmed, with a spinner overlay, preventing layout shifts.
+3. **Robust Error Handling**: Reverts state and notifies via Snackbar on server failure.
+
+## Stack & Key Hooks
+- **Framework**: Next.js 15 (App Router)
+- **Library**: React 19 RC
+- **UI**: Material UI (MUI)
+
+### 1. Server Action (`src/actions/toggle-check.ts`)
+- **Role**: The single source of truth.
+- **Behavior**: Receives current state, waits 1.5s, randomly fails (30%), and returns the new state or error.
+- **Why**: Simulates real-world latency and reliability issues (e.g., API calls, DB writes).
+
+### 2. `useActionState` (formerly `useFormState`)
+- **Usage**: `const [state, action, isPending] = useActionState(serverAction, initialState)`
+- **Function**: Manages the lifecycle of the server action.
+- **Benefit**: Provides built-in `pending` states and manages the return values (data/errors) from the server action automatically.
+
+### 3. `useOptimistic`
+- **Usage**: `const [optimisticState, setOptimisticState] = useOptimistic(...)`
+- **Function**: Decouples the **visual state** from the **server state**.
+- **Key Logic**:
+  - We don't optimistically *flip the checkmark* (checked/unchecked).
+  - Instead, we optimistically **set the status to 'loading'**.
+  - This allows the UI to react *instantly* to the click (showing the spinner) while waiting for the server to confirm the new boolean value.
+
+### 4. `startTransition`
+- **Function**: Wraps the state update to mark it as a transition.
+- **Why**: Required to trigger the optimistic update and the server action concurrently without blocking the UI.
+
+## UX Pattern: "Spinner Overlay"
+Instead of replacing the checkbox icon (which causes "jumping"):
+1. **Preserve**: The checkbox remains rendered.
+2. **Dim**: Opacity reduced to 0.5.
+3. **Overlay**: An absolute-positioned `CircularProgress` sits on top.
+4. **Lock**: `pointer-events: none` prevents spam clicking during the transition.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
